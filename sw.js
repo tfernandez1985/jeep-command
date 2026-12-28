@@ -1,7 +1,7 @@
 'use strict';
 const ROOT=self.registration.scope;
 const PREFIX='jeep-command-pages:'+ROOT+':';
-const SHELL=PREFIX+'v1';
+const SHELL=PREFIX+'v2';
 const FILES=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const local=path=>new URL(path,ROOT).href;
 const rootPath=new URL(ROOT).pathname;

@@ -1,7 +1,7 @@
 {
   "name": "Jeep Command",
   "short_name": "Jeep Command",
-  "description": "Offline Wrangler JKU dashboard",
+  "description": "Wrangler JKU dashboard for Android USB and local iPad Wi-Fi",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
