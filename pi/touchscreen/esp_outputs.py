@@ -1,10 +1,11 @@
-"""Drive the installed ESP32 lighting firmware. Only a live iPad renews its heartbeat."""
+"""Drive the installed ESP32 lighting firmware. Only the active dashboard renews its heartbeat."""
 import getpass
 import http.client
 import json
 import os
 from pathlib import Path
 import re
+import tempfile
 import threading
 import time
 from ipad_bridge import CONFIG, private_ip
@@ -21,14 +22,29 @@ def configure():
     default = prior.get("address","192.168.4.1")
     address = private_ip(input(f"ESP32 IP address [{default}]: ").strip() or default)
     secret = getpass.getpass("Existing ESP32 controller token (hidden; Enter keeps saved token): ") or prior.get("token","")
-    if not re.fullmatch(r"[A-Za-z0-9._-]{12,80}",secret):
-        raise SystemExit("Enter the 12–80 character token in your installed ESP32 sketch.")
-    CONFIG.mkdir(mode=0o700,parents=True,exist_ok=True)
-    stage = SETTINGS.with_suffix(".new")
-    fd = os.open(stage,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-    with os.fdopen(fd,"w") as f:
-        json.dump({"address":address,"token":secret},f)
-    stage.replace(SETTINGS)
+    save_settings(address,secret)
+
+
+def save_settings(address,secret):
+    if not isinstance(address,str):
+        raise ValueError("Enter the controller's private IPv4 address")
+    address=private_ip(address.strip())
+    if not isinstance(secret,str) or not re.fullmatch(r"[!-~]{12,128}",secret):
+        raise ValueError("Enter the existing ESP32 controller token (12–128 printable characters)")
+    SETTINGS.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w",dir=SETTINGS.parent,delete=False) as out:
+        stage=Path(out.name)
+        try:
+            json.dump({"address":address,"token":secret},out)
+        except BaseException:
+            stage.unlink(missing_ok=True)
+            raise
+    try:
+        stage.replace(SETTINGS)
+    finally:
+        stage.unlink(missing_ok=True)
+    return {"address":address,"token":secret}
+
 
 
 class EspOutputs:
@@ -39,16 +55,33 @@ class EspOutputs:
         self.states = None
         self.supported = [True,True,True,False]
         self.initialized = self.owned = self.closed = False
-        self.status = "Waiting for paired iPad"
+        self.status = "Waiting for Jeep Command"
         self.config = {}
         try:
             self.config = json.loads(SETTINGS.read_text())
             private_ip(self.config["address"])
-            if not re.fullmatch(r"[A-Za-z0-9._-]{12,80}",self.config["token"]):
+            if not re.fullmatch(r"[!-~]{12,128}",self.config["token"]):
                 raise ValueError()
         except (OSError,KeyError,TypeError,ValueError):
             self.config = {}
-            self.status = "Run setup-ipad.sh to configure your ESP32"
+            self.status = "Open Settings to connect the ESP32"
+
+    def public_settings(self):
+        with self.lock:
+            return {"address":self.config.get("address","192.168.4.1"),
+                    "has_token":bool(self.config.get("token"))}
+
+    def update_settings(self,address,secret):
+        with self.lock:
+            if self.closed:
+                raise RuntimeError("Dashboard is closing")
+            if secret=="" and address==self.config.get("address"):
+                secret=self.config.get("token","")
+            if self.owned:
+                self._stop()
+            self.config=save_settings(address,secret)
+            self._fail("Connecting to ESP32")
+            return self.public_settings()
 
     def _request(self,path,body=None,probe=False):
         conn=http.client.HTTPConnection(self.config["address"],timeout=.75)
@@ -65,7 +98,7 @@ class EspOutputs:
             if probe and resp.status==400:
                 return None
             if resp.status==401:
-                raise RuntimeError("ESP32 rejected its token. Rerun setup-ipad.sh.")
+                raise RuntimeError("ESP32 rejected its token. Check the controller token in Settings.")
             if resp.status!=200 or len(raw)>4096:
                 raise RuntimeError(f"ESP32 returned HTTP {resp.status}")
             outputs=json.loads(raw).get("outputs")
@@ -108,7 +141,7 @@ class EspOutputs:
         with self.lock:
             if self.last_seen is not None and time.monotonic()-self.last_seen>=TIMEOUT:
                 self._stop()
-                self._fail("iPad heartbeat expired")
+                self._fail("Dashboard heartbeat expired")
 
     def snapshot(self,heartbeat=False):
         with self.lock:

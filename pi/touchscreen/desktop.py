@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run the dashboard and its sensor service for one graphical session."""
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
 import fcntl
 import hmac
@@ -62,7 +62,8 @@ class DesktopHandler(sensors.Handler):
         elif self.path == "/api/hardware":
             with self.server.config_lock:
                 self.send_json({"ports": hardware.ports(), "bauds": hardware.BAUDS,
-                                "saved": self.server.cfg, "active": self.server.active_cfg})
+                                "saved": self.server.cfg, "active": self.server.active_cfg,
+                                "esp": self.server.bank.public_settings() if isinstance(self.server.bank,EspOutputs) else None})
         else:
             super().do_GET()
 
@@ -89,7 +90,7 @@ class DesktopHandler(sensors.Handler):
             self.send_json(self.live(heartbeat=True))
         elif self.path == "/api/imu/zero":
             super().do_POST()
-        elif self.path in ("/api/relay", "/api/all-off", "/api/obd-settings", "/api/aircraft"):
+        elif self.path in ("/api/relay", "/api/all-off", "/api/obd-settings", "/api/esp-settings", "/api/aircraft"):
             try:
                 if self.path == "/api/all-off":
                     result = self.server.bank.change()
@@ -102,6 +103,10 @@ class DesktopHandler(sensors.Handler):
                         raise ValueError("Expected an object")
                     if self.path == "/api/aircraft":
                         result = self.server.receiver.change(data.get("enabled"))
+                    elif self.path == "/api/esp-settings":
+                        if not isinstance(self.server.bank,EspOutputs):
+                            raise ValueError("Wireless controller is disabled in direct GPIO mode.")
+                        result=self.server.bank.update_settings(data.get("address"),data.get("token"))
                     elif self.path == "/api/relay":
                         if type(data.get("channel")) is not int:
                             raise ValueError("Choose a relay channel")
@@ -138,8 +143,12 @@ def run_dashboard():
         except OSError as error:
             raise RuntimeError(f"Cannot open port {port}. Close the previous Jeep Command window and try again.\n{error}") from error
 
-        ipad_mode = (ipad_bridge.CONFIG / "address").is_file()
-        with http, closing(EspOutputs() if ipad_mode else RelayBank(cfg["relay_pins"])) as bank, closing(AircraftReceiver()) as receiver:
+        mode_file = ipad_bridge.CONFIG.parent / "control-mode"
+        mode = mode_file.read_text().strip() if mode_file.is_file() else "pi"
+        if mode not in {"pi","ipad","gpio"}:
+            raise ValueError("Unknown Jeep Command control mode")
+        ipad_mode = mode=="ipad"
+        with http, closing(RelayBank(cfg["relay_pins"]) if mode=="gpio" else EspOutputs()) as bank, closing(AircraftReceiver()) as receiver:
             http.receiver = receiver
             http.map_catalog = trailmaps.Catalog()
             http.bank = bank
@@ -155,7 +164,9 @@ def run_dashboard():
             for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
                 signal.signal(sig, lambda *_: http.quit_event.set())
             http.ipad_mode = ipad_mode
-            with ipad_bridge.serve(http):
+            http.companion = None
+            http.bridge_error = ""
+            with ipad_bridge.serve(http) if ipad_mode else nullcontext():
                 if not http.ipad_mode:
                     threading.Thread(target=sensors.gps_worker, args=("127.0.0.1", 2947), daemon=True).start()
                     threading.Thread(target=sensors.imu_worker, args=(1, imu_address), daemon=True).start()

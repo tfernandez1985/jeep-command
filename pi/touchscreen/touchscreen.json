@@ -1,64 +1,179 @@
 {
   "index.html": {
-    "original": "a65220aefc1a861872df461cb97d6e6680151965fdf36bc85ec27504247bfd1b",
-    "updated": "1a26eaa465eef1e55fc4d24eb8244f7cc5abab01b6a668af1326dd3582a17c5f",
-    "changes": [
-      [
-        170,
-        171,
-        "  <div id=\"ipad-pair-row\" hidden><button class=\"action\" id=\"ipad-invite\">Pair iPad</button> <span id=\"ipad-invite-info\" role=\"status\"></span></div><div id=\"trail-position\" role=\"status\">Waiting for USB GPS</div>\n"
+    "updated": "650ec1167842322e48e764b284d76ede34b640d1e724dca65d2cc4010b34d6b6",
+    "from": {
+      "a65220aefc1a861872df461cb97d6e6680151965fdf36bc85ec27504247bfd1b": [
+        [
+          134,
+          134,
+          "/* Keep the four wired lights within a single row on landscape Pi touchscreens. */\n@media(orientation:landscape){\n#home-switches{grid-template-columns:repeat(4,minmax(0,1fr)) .78fr;grid-template-rows:1fr;gap:9px;padding:16px 3px;background:#08090a}\n#home-switches .unassigned{display:none}\n#home-switches .channel,#home-switches [data-alloff]{border:2px solid #6d4645;background:linear-gradient(#292427,#101113);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}\n#home-switches .channel .name,#home-switches .channel.renamed .name,#home-switches [data-channel=\"2\"]:not(.renamed) .name,#home-switches [data-alloff] span{display:block;position:static;background:none;white-space:normal;font:700 27px/1.12 Arial,sans-serif}\n#home-switches .channel .state,#home-switches .channel[aria-pressed=true] .state{display:block;position:static;font:700 20px/1.2 Arial,sans-serif;color:#ebc5b6}\n#home-switches .channel[aria-pressed=true]{background:#60251e}\n#home-switches .channel:disabled:not([aria-pressed]){background:#171619;color:#b7afb0}\n#home-switches [data-alloff]{color:#ffbbae}\n}\n"
+        ],
+        [
+          166,
+          168,
+          "<section id=\"accessories\" hidden><div class=\"row\"><h1>Accessories</h1><button class=\"action off\" data-alloff disabled>All off</button></div><div id=\"accessory-switches\" class=\"switches\"></div><div class=\"panel\"><h2>Relay board</h2><p id=\"acc-status\"></p><p class=\"status\">ON and OFF show the output state reported by the controller. The relay board has no lamp feedback.</p><details><summary>Wiring and pin assignments</summary><div id=\"pin-list\"></div>\n<p id=\"gpio-wiring\" class=\"status\">Direct wiring requires a board rated for Raspberry Pi 3.3 V inputs. For that board, set all four jumpers to HIGH and connect Pi ground to DC\u2212. The optional ULN2003A driver circuit uses LOW. See WIRING.txt for both pinouts.</p></details></div></section>\n"
+        ],
+        [
+          170,
+          171,
+          "  <div id=\"ipad-pair-row\" hidden><button class=\"action\" id=\"ipad-invite\">Pair iPad</button> <span id=\"ipad-invite-info\" role=\"status\"></span></div><div id=\"trail-position\" role=\"status\">Waiting for USB GPS</div>\n"
+        ],
+        [
+          187,
+          188,
+          "<section id=\"settings\" hidden><h1>Settings</h1><div class=\"panel\" id=\"esp-panel\"><h2>Wireless ESP32 relays</h2>\n<p>Connect the Pi to JEEP-COMMAND Wi-Fi. Enter the address and controller token from your existing ESP32 sketch.</p>\n<label class=\"line\">ESP32 address <input id=\"esp-address\" value=\"192.168.4.1\" spellcheck=\"false\" inputmode=\"decimal\" autocomplete=\"off\"></label>\n<label class=\"line\">Controller token <input id=\"esp-token\" type=\"password\" autocomplete=\"off\" maxlength=\"128\"></label>\n<div><button class=\"action\" id=\"esp-save\">Save controller</button></div><p id=\"esp-message\" class=\"status\" role=\"status\"></p></div><div class=\"panel\"><h2>Display and sensors</h2><label class=\"line\"><span>Dashboard brightness</span><input id=\"brightness\" type=\"range\" min=\"35\" max=\"100\" value=\"100\"></label><div class=\"row\"><button class=\"action\" id=\"imu-zero\" disabled>Zero pitch and roll</button><button class=\"action\" id=\"fullscreen\">Toggle fullscreen</button></div><p class=\"status\">Park on level ground before zeroing the sensor.</p></div>\n"
+        ],
+        [
+          200,
+          200,
+          "const ipadMode = new URLSearchParams(location.hash.slice(1)).get('view')==='trail';\n$('ipad-pair-row').hidden=!ipadMode;\nlet inviteExpiry;\n$('ipad-invite').onclick=async()=>{\n  try {\n    const info=await request('/api/ipad/invite');\n    $('ipad-invite-info').textContent=info.url+' \u00b7 Code '+info.code+' \u00b7 2 minutes';\n    clearTimeout(inviteExpiry);\n    inviteExpiry=setTimeout(()=>{$('ipad-invite-info').textContent='Code expired. Tap Pair iPad for a new one.';},120000);\n  } catch(e){$('ipad-invite-info').textContent=e.message;}\n};\n"
+        ],
+        [
+          215,
+          216,
+          "let relay = {ready:false,states:null,pins:[],revision:-1,status:'Connecting to light controller\u2026'};\n"
+        ],
+        [
+          286,
+          287,
+          "    const assigned=relay.supported?.[i]!==false;\n    const known=relay.ready && assigned && typeof relay.states?.[i]==='boolean';\n"
+        ],
+        [
+          290,
+          292,
+          "    b.querySelector('.state').textContent=relay.ready && !assigned?'Unassigned':known?(relay.states[i]?'ON':'OFF'):'\u2014';\n    b.disabled=ipadMode || !known || busy || !token;\n"
+        ],
+        [
+          294,
+          295,
+          "  const esp=relay.backend==='esp32';\n  $('home-hw').textContent=esp?(relay.ready?'ESP32 READY':'ESP32 \u2014'):(relay.ready?'GPIO READY':'GPIO \u2014');\n"
+        ],
+        [
+          298,
+          298,
+          "  $('gpio-wiring').hidden=esp;\n  if(esp){fields('pin-list',labels.map((label,i)=>[label,relay.ready?(relay.supported[i]?'ESP32 channel '+(i+1):'Unassigned in ESP32 firmware'):'Waiting for ESP32']));return;}\n"
+        ],
+        [
+          315,
+          317,
+          "    log(labels[index]+' \u00b7 '+(relay.backend==='esp32'?'ESP32':'GPIO')+' '+(on?'on':'off'));\n  } catch(error) {lostRelays('Checking relay state\u2026');toast(error.message);}\n"
+        ],
+        [
+          323,
+          324,
+          "    log('Controller outputs off');\n"
+        ],
+        [
+          377,
+          378,
+          "  fields('diag-list',[['Relay outputs',relay.status],[(ipadMode?'iPad GPS':'USB GPS'),g.status||unavailable],['Motion sensor',imu.status||unavailable]]);\n"
+        ],
+        [
+          385,
+          385,
+          "    if(ipadMode){$('acc-status').title='Accessories are switched by your paired iPad through the ESP32';}\n    if(s.bridge_error)$('ipad-invite-info').textContent=s.bridge_error;\n    if(s.relays.backend==='esp32')$('esp-message').textContent=s.relays.status;\n"
+        ],
+        [
+          411,
+          411,
+          "    $('esp-panel').hidden=!cfg.esp;\n    if(cfg.esp){\n      $('esp-address').value=cfg.esp.address;\n      $('esp-token').placeholder=cfg.esp.has_token?'Saved \u00b7 leave blank to keep':'Existing ESP32 token';\n    }\n"
+        ],
+        [
+          420,
+          420,
+          "$('esp-save').onclick=async()=>{\n  const button=$('esp-save');button.disabled=true;\n  try{\n    await request('/api/esp-settings',{address:$('esp-address').value.trim(),token:$('esp-token').value});\n    $('esp-token').value='';$('esp-token').placeholder='Saved \u00b7 leave blank to keep';\n    $('esp-message').textContent='Saved. Checking the wireless controller\u2026';await poll();\n  }catch(e){$('esp-message').textContent=e.message;}\n  finally{button.disabled=false;}\n};\n"
+        ],
+        [
+          456,
+          457,
+          "clock();setInterval(clock,1000);go(ipadMode?'trail':'home');displayLog();renderRelays();showTelemetry();poll();setInterval(poll,800);\n"
+        ]
       ],
-      [
-        200,
-        200,
-        "const ipadMode = new URLSearchParams(location.hash.slice(1)).get('view')==='trail';\n$('ipad-pair-row').hidden=!ipadMode;\nlet inviteExpiry;\n$('ipad-invite').onclick=async()=>{\n  try {\n    const info=await request('/api/ipad/invite');\n    $('ipad-invite-info').textContent=info.url+' \u00b7 Code '+info.code+' \u00b7 2 minutes';\n    clearTimeout(inviteExpiry);\n    inviteExpiry=setTimeout(()=>{$('ipad-invite-info').textContent='Code expired. Tap Pair iPad for a new one.';},120000);\n  } catch(e){$('ipad-invite-info').textContent=e.message;}\n};\n"
-      ],
-      [
-        286,
-        287,
-        "    const known=relay.ready && relay.supported?.[i]!==false && typeof relay.states?.[i]==='boolean';\n"
-      ],
-      [
-        291,
-        292,
-        "    b.disabled=ipadMode || !known || busy || !token;\n"
-      ],
-      [
-        294,
-        295,
-        "  $('home-hw').textContent=ipadMode?(relay.ready?'ESP32 READY':'ESP32 \u2014'):(relay.ready?'GPIO READY':'GPIO \u2014');\n"
-      ],
-      [
-        377,
-        378,
-        "  fields('diag-list',[['Relay outputs',relay.status],[(ipadMode?'iPad GPS':'USB GPS'),g.status||unavailable],['Motion sensor',imu.status||unavailable]]);\n"
-      ],
-      [
-        385,
-        385,
-        "    if(ipadMode){$('acc-status').title='Accessories are switched by your paired iPad through the ESP32';}\n    if(s.bridge_error)$('ipad-invite-info').textContent=s.bridge_error;\n"
-      ],
-      [
-        456,
-        457,
-        "clock();setInterval(clock,1000);go(ipadMode?'trail':'home');displayLog();renderRelays();showTelemetry();poll();setInterval(poll,800);\n"
+      "1a26eaa465eef1e55fc4d24eb8244f7cc5abab01b6a668af1326dd3582a17c5f": [
+        [
+          134,
+          134,
+          "/* Keep the four wired lights within a single row on landscape Pi touchscreens. */\n@media(orientation:landscape){\n#home-switches{grid-template-columns:repeat(4,minmax(0,1fr)) .78fr;grid-template-rows:1fr;gap:9px;padding:16px 3px;background:#08090a}\n#home-switches .unassigned{display:none}\n#home-switches .channel,#home-switches [data-alloff]{border:2px solid #6d4645;background:linear-gradient(#292427,#101113);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}\n#home-switches .channel .name,#home-switches .channel.renamed .name,#home-switches [data-channel=\"2\"]:not(.renamed) .name,#home-switches [data-alloff] span{display:block;position:static;background:none;white-space:normal;font:700 27px/1.12 Arial,sans-serif}\n#home-switches .channel .state,#home-switches .channel[aria-pressed=true] .state{display:block;position:static;font:700 20px/1.2 Arial,sans-serif;color:#ebc5b6}\n#home-switches .channel[aria-pressed=true]{background:#60251e}\n#home-switches .channel:disabled:not([aria-pressed]){background:#171619;color:#b7afb0}\n#home-switches [data-alloff]{color:#ffbbae}\n}\n"
+        ],
+        [
+          166,
+          168,
+          "<section id=\"accessories\" hidden><div class=\"row\"><h1>Accessories</h1><button class=\"action off\" data-alloff disabled>All off</button></div><div id=\"accessory-switches\" class=\"switches\"></div><div class=\"panel\"><h2>Relay board</h2><p id=\"acc-status\"></p><p class=\"status\">ON and OFF show the output state reported by the controller. The relay board has no lamp feedback.</p><details><summary>Wiring and pin assignments</summary><div id=\"pin-list\"></div>\n<p id=\"gpio-wiring\" class=\"status\">Direct wiring requires a board rated for Raspberry Pi 3.3 V inputs. For that board, set all four jumpers to HIGH and connect Pi ground to DC\u2212. The optional ULN2003A driver circuit uses LOW. See WIRING.txt for both pinouts.</p></details></div></section>\n"
+        ],
+        [
+          187,
+          188,
+          "<section id=\"settings\" hidden><h1>Settings</h1><div class=\"panel\" id=\"esp-panel\"><h2>Wireless ESP32 relays</h2>\n<p>Connect the Pi to JEEP-COMMAND Wi-Fi. Enter the address and controller token from your existing ESP32 sketch.</p>\n<label class=\"line\">ESP32 address <input id=\"esp-address\" value=\"192.168.4.1\" spellcheck=\"false\" inputmode=\"decimal\" autocomplete=\"off\"></label>\n<label class=\"line\">Controller token <input id=\"esp-token\" type=\"password\" autocomplete=\"off\" maxlength=\"128\"></label>\n<div><button class=\"action\" id=\"esp-save\">Save controller</button></div><p id=\"esp-message\" class=\"status\" role=\"status\"></p></div><div class=\"panel\"><h2>Display and sensors</h2><label class=\"line\"><span>Dashboard brightness</span><input id=\"brightness\" type=\"range\" min=\"35\" max=\"100\" value=\"100\"></label><div class=\"row\"><button class=\"action\" id=\"imu-zero\" disabled>Zero pitch and roll</button><button class=\"action\" id=\"fullscreen\">Toggle fullscreen</button></div><p class=\"status\">Park on level ground before zeroing the sensor.</p></div>\n"
+        ],
+        [
+          226,
+          227,
+          "let relay = {ready:false,states:null,pins:[],revision:-1,status:'Connecting to light controller\u2026'};\n"
+        ],
+        [
+          297,
+          298,
+          "    const assigned=relay.supported?.[i]!==false;\n    const known=relay.ready && assigned && typeof relay.states?.[i]==='boolean';\n"
+        ],
+        [
+          301,
+          302,
+          "    b.querySelector('.state').textContent=relay.ready && !assigned?'Unassigned':known?(relay.states[i]?'ON':'OFF'):'\u2014';\n"
+        ],
+        [
+          305,
+          306,
+          "  const esp=relay.backend==='esp32';\n  $('home-hw').textContent=esp?(relay.ready?'ESP32 READY':'ESP32 \u2014'):(relay.ready?'GPIO READY':'GPIO \u2014');\n"
+        ],
+        [
+          309,
+          309,
+          "  $('gpio-wiring').hidden=esp;\n  if(esp){fields('pin-list',labels.map((label,i)=>[label,relay.ready?(relay.supported[i]?'ESP32 channel '+(i+1):'Unassigned in ESP32 firmware'):'Waiting for ESP32']));return;}\n"
+        ],
+        [
+          326,
+          328,
+          "    log(labels[index]+' \u00b7 '+(relay.backend==='esp32'?'ESP32':'GPIO')+' '+(on?'on':'off'));\n  } catch(error) {lostRelays('Checking relay state\u2026');toast(error.message);}\n"
+        ],
+        [
+          334,
+          335,
+          "    log('Controller outputs off');\n"
+        ],
+        [
+          398,
+          398,
+          "    if(s.relays.backend==='esp32')$('esp-message').textContent=s.relays.status;\n"
+        ],
+        [
+          424,
+          424,
+          "    $('esp-panel').hidden=!cfg.esp;\n    if(cfg.esp){\n      $('esp-address').value=cfg.esp.address;\n      $('esp-token').placeholder=cfg.esp.has_token?'Saved \u00b7 leave blank to keep':'Existing ESP32 token';\n    }\n"
+        ],
+        [
+          433,
+          433,
+          "$('esp-save').onclick=async()=>{\n  const button=$('esp-save');button.disabled=true;\n  try{\n    await request('/api/esp-settings',{address:$('esp-address').value.trim(),token:$('esp-token').value});\n    $('esp-token').value='';$('esp-token').placeholder='Saved \u00b7 leave blank to keep';\n    $('esp-message').textContent='Saved. Checking the wireless controller\u2026';await poll();\n  }catch(e){$('esp-message').textContent=e.message;}\n  finally{button.disabled=false;}\n};\n"
+        ]
       ]
-    ]
+    }
   },
   "map-assets/trail.js": {
-    "original": "93c6361678ec54eb0a7d62b394c9cd42880b933b97793b599b6a14e648f31102",
     "updated": "a95f67da207c4b3baf2c6f9b3e12054d47d8728ef2b85d516a19338270521558",
-    "changes": [
-      [
-        30,
-        31,
-        "    if(!here){el('trail-directions').textContent='Destination saved \u00b7 waiting for GPS';return;}\n"
+    "from": {
+      "93c6361678ec54eb0a7d62b394c9cd42880b933b97793b599b6a14e648f31102": [
+        [
+          30,
+          31,
+          "    if(!here){el('trail-directions').textContent='Destination saved \u00b7 waiting for GPS';return;}\n"
+        ],
+        [
+          42,
+          43,
+          "    el('trail-position').textContent=here? (outside?'GPS outside this map':'GPS fix')+' \u00b7 '+here[0].toFixed(5)+', '+here[1].toFixed(5):gps.status||'Waiting for GPS';\n"
+        ]
       ],
-      [
-        42,
-        43,
-        "    el('trail-position').textContent=here? (outside?'GPS outside this map':'GPS fix')+' \u00b7 '+here[0].toFixed(5)+', '+here[1].toFixed(5):gps.status||'Waiting for GPS';\n"
-      ]
-    ]
+      "a95f67da207c4b3baf2c6f9b3e12054d47d8728ef2b85d516a19338270521558": []
+    }
   }
 }
