@@ -1,0 +1,64 @@
+{
+  "index.html": {
+    "original": "a65220aefc1a861872df461cb97d6e6680151965fdf36bc85ec27504247bfd1b",
+    "updated": "1a26eaa465eef1e55fc4d24eb8244f7cc5abab01b6a668af1326dd3582a17c5f",
+    "changes": [
+      [
+        170,
+        171,
+        "  <div id=\"ipad-pair-row\" hidden><button class=\"action\" id=\"ipad-invite\">Pair iPad</button> <span id=\"ipad-invite-info\" role=\"status\"></span></div><div id=\"trail-position\" role=\"status\">Waiting for USB GPS</div>\n"
+      ],
+      [
+        200,
+        200,
+        "const ipadMode = new URLSearchParams(location.hash.slice(1)).get('view')==='trail';\n$('ipad-pair-row').hidden=!ipadMode;\nlet inviteExpiry;\n$('ipad-invite').onclick=async()=>{\n  try {\n    const info=await request('/api/ipad/invite');\n    $('ipad-invite-info').textContent=info.url+' \u00b7 Code '+info.code+' \u00b7 2 minutes';\n    clearTimeout(inviteExpiry);\n    inviteExpiry=setTimeout(()=>{$('ipad-invite-info').textContent='Code expired. Tap Pair iPad for a new one.';},120000);\n  } catch(e){$('ipad-invite-info').textContent=e.message;}\n};\n"
+      ],
+      [
+        286,
+        287,
+        "    const known=relay.ready && relay.supported?.[i]!==false && typeof relay.states?.[i]==='boolean';\n"
+      ],
+      [
+        291,
+        292,
+        "    b.disabled=ipadMode || !known || busy || !token;\n"
+      ],
+      [
+        294,
+        295,
+        "  $('home-hw').textContent=ipadMode?(relay.ready?'ESP32 READY':'ESP32 \u2014'):(relay.ready?'GPIO READY':'GPIO \u2014');\n"
+      ],
+      [
+        377,
+        378,
+        "  fields('diag-list',[['Relay outputs',relay.status],[(ipadMode?'iPad GPS':'USB GPS'),g.status||unavailable],['Motion sensor',imu.status||unavailable]]);\n"
+      ],
+      [
+        385,
+        385,
+        "    if(ipadMode){$('acc-status').title='Accessories are switched by your paired iPad through the ESP32';}\n    if(s.bridge_error)$('ipad-invite-info').textContent=s.bridge_error;\n"
+      ],
+      [
+        456,
+        457,
+        "clock();setInterval(clock,1000);go(ipadMode?'trail':'home');displayLog();renderRelays();showTelemetry();poll();setInterval(poll,800);\n"
+      ]
+    ]
+  },
+  "map-assets/trail.js": {
+    "original": "93c6361678ec54eb0a7d62b394c9cd42880b933b97793b599b6a14e648f31102",
+    "updated": "a95f67da207c4b3baf2c6f9b3e12054d47d8728ef2b85d516a19338270521558",
+    "changes": [
+      [
+        30,
+        31,
+        "    if(!here){el('trail-directions').textContent='Destination saved \u00b7 waiting for GPS';return;}\n"
+      ],
+      [
+        42,
+        43,
+        "    el('trail-position').textContent=here? (outside?'GPS outside this map':'GPS fix')+' \u00b7 '+here[0].toFixed(5)+', '+here[1].toFixed(5):gps.status||'Waiting for GPS';\n"
+      ]
+    ]
+  }
+}

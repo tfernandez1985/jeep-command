@@ -1,8 +1,8 @@
 'use strict';
 const ROOT=self.registration.scope;
 const PREFIX='jeep-command-pages:'+ROOT+':';
-const SHELL=PREFIX+'v2';
-const FILES=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const SHELL=PREFIX+'v3-pi-remote';
+const FILES=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','controller/index.html','controller/connection.js','controller/sensors.js','controller/wrangler.webp','controller/dashboard.js'];
 const local=path=>new URL(path,ROOT).href;
 const rootPath=new URL(ROOT).pathname;
 self.addEventListener('install',event=>{
@@ -17,6 +17,7 @@ self.addEventListener('fetch',event=>{
  if(r.method!=='GET'||u.origin!==self.location.origin)return;
  const path=u.pathname;
  const shellPath=r.mode==='navigate'&&(path===rootPath||path===new URL(local('index.html')).pathname)?'index.html':FILES.find(f=>new URL(local(f)).pathname===path);
- if(!shellPath)return;
- event.respondWith((async()=>{const cache=await caches.open(SHELL);const cached=await cache.match(local(shellPath));return cached||fetch(r)})());
+ const file=shellPath||(path===new URL(local('controller/')).pathname?'controller/index.html':null);
+ if(!file)return;
+ event.respondWith((async()=>{const cache=await caches.open(SHELL);const cached=await cache.match(local(file));return cached||fetch(r)})());
 });

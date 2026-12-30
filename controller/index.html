@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>Jeep Command</title>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{--art:url("wrangler.webp");--red:#f04438;--line:#363a3f;--muted:#aab1b8;--dark:#101215;color-scheme:dark;font:16px "Liberation Sans",Arial,sans-serif}
+*{box-sizing:border-box}body{background:#090a0c;color:#f4f4f4;margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:57px minmax(0,1fr);overflow:hidden}button,select,input{font:inherit}
+button{cursor:pointer;color:inherit;touch-action:manipulation}button:disabled{cursor:default;opacity:.55}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f7c68a;outline-offset:1px}[hidden]{display:none!important}
+header{border-bottom:1px solid #522521;background:linear-gradient(100deg,#201111,#101113 60%);display:flex;gap:13px;align-items:center;padding:0 62px 0 16px}
+.brand{font-size:clamp(18px,3vw,31px);font-weight:900;letter-spacing:.055em}.brand::before{content:"";display:inline-block;height:.78em;width:.22em;margin-right:.38em;background:var(--red);transform:skewX(-12deg)}header small{color:#c2b8b7;font-size:11px;letter-spacing:.08em}time#clock{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+main{display:grid;grid-template-columns:clamp(96px,14vw,180px) minmax(0,1fr);min-height:0}nav{display:flex;flex-direction:column;gap:4px;padding:8px 5px;border-right:1px solid var(--line);overflow-y:auto}.navbtn{background:none;border:1px solid transparent;color:var(--muted);min-height:44px;display:flex;align-items:center;gap:6px;text-align:left;border-radius:7px;padding:5px 7px;font-size:clamp(12px,1.6vw,17px)}.navbtn[aria-current=page]{border-color:#762e29;background:#341817;color:white}.ico{display:inline-flex;align-items:center;justify-content:center}.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.navbtn .ico{width:21px;height:21px;flex-shrink:0}
+#content{overflow:auto;overscroll-behavior:contain;padding:clamp(8px,1.5vw,18px)}h1,h2,p{margin:0}h1{font-size:clamp(19px,2.6vw,30px)}h2{font-size:clamp(16px,2vw,22px)}p,.status{color:var(--muted);line-height:1.4}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+section{display:grid;gap:10px}
+.tiles,.switches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.tile,.panel,.channel{border:1px solid var(--line);border-radius:9px;background:var(--dark)}.tile{min-width:0;padding:8px}.tile small{display:block;color:var(--muted);font-size:12px}.tile strong{font-size:clamp(15px,2.4vw,28px);font-variant-numeric:tabular-nums}.panel{padding:12px;display:grid;gap:8px}
+.channel{padding:7px;text-align:left;min-height:68px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;background:linear-gradient(#252629,#151618)}.channel .name{font-weight:700;grid-column:span 2;overflow-wrap:anywhere}.channel .idx{color:#a5a6aa;font-size:12px}.channel .state{font-weight:700;font-size:12px}.channel[aria-pressed=true]{background:#381916;border-color:#f96050}.channel[aria-pressed=true] .state{color:#ffa798}.channel:disabled{opacity:.7}
+.action,select,input{border:1px solid #565960;background:#232629;border-radius:6px;padding:8px 12px;min-height:44px;color:white}.action.off{border-color:#8f443b;color:#ffb5a5}.status{font-size:13px}.line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #292c2f}.line:last-child{border:0}.line span{color:#bcc1c5}.line b{text-align:right}.line select,.line input{max-width:65%;min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.log-entry{padding:7px 0;border-bottom:1px solid #343638}.log-entry time{margin-right:12px;color:#c8a9a3}video{width:100%;max-height:50vh;background:black}#shade{position:fixed;inset:0;background:black;opacity:0;pointer-events:none;z-index:30}
+#toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:50;background:#322421;border:1px solid #9a6156;border-radius:8px;padding:12px;max-width:90vw}
+#desktop-exit{position:fixed;inset:0 0 auto auto;z-index:100;width:52px;height:52px;border:0;border-radius:0 0 0 12px;background:transparent;color:transparent;font:bold 34px sans-serif;touch-action:manipulation}
+#desktop-exit.revealed,#desktop-exit:focus-visible{background:#22272b;color:white;box-shadow:inset 0 0 0 2px #ff665d}
+@media(max-height:535px){body{grid-template-rows:45px minmax(0,1fr)}#content{padding:7px}.channel{min-height:59px}.panel{padding:9px}header small{font-size:10px}}
+@media(max-width:600px){main{grid-template-columns:82px 1fr}.navbtn{padding:5px;gap:3px;font-size:11px}.navbtn .ico{width:15px;height:15px}header small{display:none}.tiles,.switches{grid-template-columns:repeat(2,minmax(0,1fr))}.line{flex-wrap:wrap}}
+/* The face and its touch targets share the artwork's 1536 by 961 coordinate system. */
+.reference-home{display:block;background:#030404}
+.reference-home > header,.reference-home #nav{display:none}
+.reference-home main,.reference-home #content{display:block;overflow:hidden;padding:0}
+#home{position:fixed;inset:0;overflow:hidden}
+#face{position:absolute;left:50%;top:50%;width:1536px;height:961px;transform:translate(-50%,-50%) scale(var(--face-scale,.5));background:#030405 var(--art) center/100% 100% no-repeat;font-family:"Liberation Sans Narrow","Arial Narrow",Arial,sans-serif;color:#f1f3f5;font-variant-numeric:tabular-nums}
+#face-clock,#ambient,#sources,.angle-value,.wheel,#drive-modes,.offroad{position:absolute;text-align:center;background:#060709}
+#face-clock{left:82px;top:36px;width:128px;line-height:45px;font:bold 25px/45px Arial,sans-serif;border-radius:5px}
+#signal-art,#gps-art,#drive-art,.gauge-icon{background-image:var(--art);background-repeat:no-repeat;background-size:1536px 961px}
+#signal-art,#gps-art,#drive-art{position:absolute;filter:grayscale(1)}
+#signal-art{left:1210px;top:35px;width:113px;height:47px;background-position:-1210px -35px;filter:grayscale(1) brightness(.72)}
+#gps-art{left:1324px;top:35px;width:50px;height:47px;background-position:-1324px -35px;filter:grayscale(1) brightness(.72)}
+#gps-art.live{filter:brightness(1.2)}
+#ambient{left:1377px;top:40px;width:80px;line-height:38px;font-size:26px;font-weight:700}
+#sources{right:60px;top:85px;min-width:222px;padding:2px 5px;line-height:18px;color:#c1b5ac;font-weight:700;font-size:15px;background:#09090b;border-radius:4px}
+#face-nav{display:grid;position:absolute;left:23px;top:124px;width:192px;grid-template-rows:repeat(7,77px);gap:7px;border:0;padding:0;overflow:visible}
+#face-nav button,#home-switches button{margin:0;box-shadow:none;background:transparent;border:2px solid transparent;border-radius:16px;padding:0}
+#face-nav button:active,#home-switches button:enabled:active{box-shadow:inset 0 0 18px #f33a27}
+#face button:focus-visible{outline:4px solid #88dfff;outline-offset:0}
+.angle-value{top:302px;width:113px;height:49px;font:bold 43px/49px Arial,sans-serif;background:#060607;border-radius:5px}
+#pitch{left:399px}#roll{left:1199px}
+#face-gauges{position:absolute;left:254px;top:406px;width:1240px;height:79px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;padding:1px 2px;background:#050505}
+.face-gauge{display:flex;align-items:center;justify-content:center;gap:16px;min-width:0;padding:3px 15px;border:2px solid #68696a;border-top-color:#a09d9b;border-bottom-color:#454546;border-radius:16px;background:linear-gradient(175deg,#151617 0%,#090a0b 65%,#070708 100%);box-shadow:inset 0 0 0 2px #17181a}
+.gauge-icon{display:block;width:72px;height:60px;flex:none;mask-image:radial-gradient(ellipse closest-side,#000 78%,transparent 141%)}
+.gauge-icon.battery{background-position:-273px -415px}.gauge-icon.rpm{background-position:-479px -414px}
+.gauge-icon.coolant{background-position:-708px -415px}.gauge-icon.fuel{background-position:-1326px -414px}
+.face-gauge>div{text-align:center;min-width:93px}.face-gauge strong,.face-gauge span{display:block;white-space:nowrap}
+.face-gauge strong{font:bold 28px/32px "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif}.face-gauge span{font-size:23px;line-height:25px}
+#home-switches{position:absolute;left:255px;top:497px;width:1238px;height:202px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:13px 16px}
+#home-switches button{position:relative;display:block;text-align:center;min-width:0;min-height:0;width:100%;height:100%;color:#fff}
+#home-switches button:disabled{opacity:1}
+#home-switches .unassigned{background:rgba(0,0,0,.32)}
+#home-switches .idx,#home-switches .name,#home-switches .state{display:none}
+#home-switches .channel.renamed .name{display:block;position:absolute;bottom:6px;left:2px;right:2px;background:#08090a;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:21px;line-height:29px;border-radius:5px}
+#home-switches .channel[aria-pressed=true]{border-color:#ff533e;box-shadow:0 0 12px #bc2116,inset 0 0 15px #ff342c61}
+#home-switches .channel[aria-pressed=true] .state{display:block;position:absolute;top:4px;right:4px;background:#a12116;padding:2px 5px;border-radius:4px;color:white;font:bold 14px Arial,sans-serif}
+#home-switches .channel:disabled:not([aria-pressed]),#home-switches [data-alloff]:disabled{background:rgba(0,0,0,.24)}
+.wheel{width:101px;height:71px;line-height:67px;color:#cdd7cd;border:2px solid #227d30;background:#09110a;border-radius:15px;font-size:18px;font-weight:700}
+.fl,.rl{left:184px}.fr,.rr{left:447px}.fl,.fr{top:741px}.rl,.rr{top:837px}
+#drive-modes{left:630px;top:737px;width:120px;height:175px;padding:4px 7px;color:#bec3c7}
+#drive-modes span{display:block;margin:2px 0 6px;height:29px;border:1px solid #55595c;background:linear-gradient(#212427,#0d0e10);border-radius:5px;font-size:19px;font-weight:700;line-height:27px}
+#drive-modes small{font-size:12px;letter-spacing:.075em}
+#drive-art{left:766px;top:736px;width:171px;height:172px;background-position:-766px -736px}
+.offroad{width:132px;height:53px;border-radius:5px;background:#090a0b;display:grid;align-content:center;gap:1px}
+.offroad span{font-size:17px;line-height:19px;color:#d5d8da}.offroad b{font-size:23px;line-height:25px;white-space:nowrap}
+.alt,.course{left:1074px;width:124px}.lat,.lon{left:1291px;width:143px}.alt,.lat{top:778px}.course,.lon{top:848px}
+.dial-icon{position:absolute;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#070708}
+.dial-icon i{display:block;width:100%;height:100%;background-image:var(--art);background-size:1536px 961px;mask-image:radial-gradient(ellipse at center,#000 54%,transparent 79%)}
+.pitch-icon{left:387px;top:187px;width:132px;height:86px}.pitch-icon i{background-position:-387px -187px;transform:rotate(12deg)}
+.roll-icon{left:1186px;top:185px;width:114px;height:92px}.roll-icon i{background-position:-1186px -185px}
+#face-nav button > span, #home-switches [data-alloff] > span { display:none }
+@media (orientation:landscape) and (max-width:1100px) and (max-height:660px) {
+  main { grid-template-columns:clamp(124px,15vw,164px) minmax(0,1fr) }
+  #face-nav { left:17px; top:104px; width:207px; grid-template-rows:repeat(7,90px); gap:2px; background:#080a0c }
+  #face-nav button { display:flex; align-items:center; gap:8px; padding:0 8px; color:#e9edef; background:linear-gradient(115deg,#202124,#08090a 76%); border:2px solid #3a3e42; border-radius:10px; text-align:left }
+  #face-nav button[aria-current=page] { border-color:#dd453c; background:linear-gradient(110deg,#921917,#300c0e 78%) }
+  #face-nav button .ico { display:flex; width:38px; height:38px; flex-shrink:0 }
+  #face-nav button .nav-title { display:block; font:bold 25px/1.1 "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif }
+  #home-switches .channel .name { display:block; position:absolute; bottom:4px; left:3px; right:3px; padding:1px; border-radius:6px; background:#0a0a0b; font-size:24px; line-height:29px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  #home-switches [data-channel="2"]:not(.renamed) .name { font-size:20px }
+  .face-gauge span { font-size:25px }
+}
+@media (orientation:portrait) {
+  body,body.reference-home { display:grid; grid-template-rows:54px minmax(0,1fr) }
+  .reference-home > header { display:flex }
+  main,.reference-home main { display:flex; flex-direction:column; min-height:0 }
+  #nav,.reference-home #nav { display:grid; order:2; flex:none; grid-template-columns:repeat(4,minmax(0,1fr)); padding:5px; gap:4px; border:0; border-top:1px solid var(--line); background:#0c0e10 }
+  .navbtn { min-height:45px; justify-content:center; text-align:center; font-size:clamp(12px,2.8vw,17px); padding:4px; gap:4px }
+  .navbtn .ico { width:19px; height:19px }
+  #content,.reference-home #content { flex:1; min-height:0; overflow:auto; padding:10px }
+  #home { position:static; overflow:visible }
+  #face { position:static; transform:none; width:auto; height:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; background:none }
+  #face::before { content:""; grid-column:1/-1; aspect-ratio:2.35/1; border-radius:8px; background:#090a0b var(--art) 56.5% 19.7% / 267% auto no-repeat }
+  #face-nav,#face-clock,#signal-art,#gps-art,#ambient,#drive-art,#drive-modes,.wheel,.dial-icon { display:none }
+  #sources, .angle-value, #face-gauges, #home-switches, .offroad { position:static; width:auto; height:auto; min-width:0; grid-auto-flow:row }
+  #sources { grid-column:1/-1; font-size:14px; line-height:22px }
+  .angle-value,.offroad { border:1px solid var(--line); padding:8px; border-radius:7px; background:#101215 }
+  .angle-value { display:flex; justify-content:center; align-items:center; gap:12px; font:bold 22px/1.3 Arial,sans-serif }
+  .angle-value::before { font:16px Arial,sans-serif; color:#d5d8da }
+  #pitch::before { content:"Pitch" } #roll::before { content:"Roll" }
+  #face-gauges,#home-switches { grid-column:1/-1; gap:6px; padding:0; background:none }
+  #face-gauges { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .face-gauge { padding:8px 1px; border-radius:8px; border-width:1px }
+  .gauge-icon { display:none }
+  .face-gauge > div { min-width:0 }
+  .face-gauge strong { font-size:clamp(18px,4vw,30px); line-height:1.2 }
+  .face-gauge span { font-size:clamp(13px,2.9vw,19px); line-height:1.4 }
+  #home-switches { grid-template-columns:1fr 1fr; grid-template-rows:auto }
+  #home-switches .unassigned { display:none }
+  #home-switches .channel,#home-switches [data-alloff] { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:10px 14px; min-height:54px; border:1px solid #694440; border-radius:8px; background:linear-gradient(120deg,#2d1817,#161214) }
+  #home-switches .channel .name,#home-switches .channel.renamed .name,#home-switches .channel .state,#home-switches [data-alloff] > span { display:block; position:static; background:none; padding:0; font-size:17px; line-height:1.25; overflow-wrap:anywhere; white-space:normal }
+  #home-switches .channel .state { font-size:14px }
+  #home-switches .channel[aria-pressed=true] { background:#55211c; border-color:#f36850 }
+  #home-switches [data-alloff] { grid-column:1/-1; justify-content:center }
+  #home-switches .channel,#home-switches [data-alloff] { min-height:clamp(54px,6dvh,82px) }
+  .offroad { min-height:clamp(60px,7dvh,90px) }
+  .offroad span { font-size:15px }
+  .offroad b { font-size:clamp(16px,3.5vw,24px) }
+}
+#air-shortcut { position:absolute; left:1035px; top:17px; width:166px; height:90px; display:flex; align-items:center; justify-content:center; gap:7px; border:2px solid #773e36; border-radius:12px; color:#ffdbcf; background:linear-gradient(135deg,#34201e,#111214 80%); font:bold 26px Arial,sans-serif }
+#air-shortcut .ico { width:34px; height:34px }
+@media (orientation:portrait) { #air-shortcut { display:none } }
+#aircraft { grid-template-columns:minmax(0,1fr) }
+#air-map { height:clamp(174px,43vh,590px); border-radius:8px; background:#20272b }
+#air-map .leaflet-control-zoom a { width:44px; height:44px; line-height:44px }
+#air-credit { font-size:11px; color:var(--muted) }
+#air-state { font-size:15px; overflow-wrap:anywhere }
+#air-table { width:100%; border-collapse:collapse; text-align:right; font-variant-numeric:tabular-nums }
+#air-table th { font-size:13px;color:var(--muted) }
+#air-table td,#air-table th { border-bottom:1px solid var(--line);padding:4px }
+#air-table td:first-child,#air-table th:first-child { text-align:left }
+.air-link { min-height:44px; border:0; padding:4px 8px; background:#1e292f; color:#b3e5ff; border-radius:5px }
+.aircraft-icon span { display:grid; place-items:center; width:28px; height:28px; line-height:1; font:25px/1 sans-serif; color:#ffd574; text-shadow:0 1px 3px black,0 0 3px black }
+@media(orientation:landscape){
+#home-switches{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 48px;gap:8px;background:#08090b;padding:5px}
+#home-switches .unassigned{display:none}
+#home-switches .channel,#home-switches [data-alloff]{background:linear-gradient(#332428,#141518);border:2px solid #6f494a;color:#fff}
+#home-switches .channel .name,#home-switches .channel .state,#home-switches [data-alloff] span{display:block;position:static;background:none;font:700 26px Arial}
+#home-switches .channel .state{font-size:21px;color:#e6c4b8}
+#home-switches [data-alloff]{grid-column:1/-1}
+#home-switches .channel[aria-pressed=true]{background:#682420}
+}
+#pair,#gps-enable,#tilt-enable{border-color:#a75143}
+#home-hw{color:#f9c4a6;font:inherit;border:0;background:#39201f;padding:4px 8px;border-radius:4px}
+</style></head><body class="reference-home">
+<button id="desktop-exit" aria-label="Show exit button" hidden>×</button>
+<header><div class="brand">JEEP COMMAND</div><small>2016 WRANGLER JKU</small><time id="clock"></time></header>
+<main><nav id="nav" aria-label="Dashboard navigation"></nav><div id="content">
+<section id="home" aria-label="Jeep Command home">
+  <div id="face">
+    <button id="air-shortcut" type="button" aria-label="Aircraft"></button><time id="face-clock"></time>
+    <div id="signal-art" aria-hidden="true"></div><div id="gps-art" aria-hidden="true"></div>
+    <div id="ambient" aria-label="Outside temperature unavailable">—°F</div>
+    <div id="sources"><button id="home-hw" type="button" aria-label="Open Pi pairing settings">Pair Pi</button> / <span id="home-sensors">GPS — / IMU — / OBD —</span></div>
+    <nav id="face-nav" aria-label="Dashboard navigation"></nav>
+    <div class="dial-icon pitch-icon" aria-hidden="true"><i id="pitch-car"></i></div>
+    <div class="dial-icon roll-icon" aria-hidden="true"><i id="roll-car"></i></div>
+    <b id="pitch" class="angle-value" aria-label="Pitch">—</b>
+    <b id="roll" class="angle-value" aria-label="Roll">—</b>
+    <div id="face-gauges" role="group" aria-label="Vehicle gauges">
+      <div class="face-gauge"><i class="gauge-icon battery" aria-hidden="true"></i><div><strong id="volts">—</strong><span>Battery</span></div></div>
+      <div class="face-gauge"><i class="gauge-icon rpm" aria-hidden="true"></i><div><strong id="rpm">—</strong><span>RPM</span></div></div>
+      <div class="face-gauge"><i class="gauge-icon coolant" aria-hidden="true"></i><div><strong id="coolant">—</strong><span>Coolant</span></div></div>
+      <div class="face-gauge"><i class="gauge-icon fuel" aria-hidden="true"></i><div><strong id="fuel">—</strong><span>Fuel</span></div></div>
+    </div>
+    <div id="home-switches" role="group" aria-label="Accessories"></div>
+    <div class="wheel fl" aria-label="Front left tire unavailable">NO DATA</div><div class="wheel fr" aria-label="Front right tire unavailable">NO DATA</div>
+    <div class="wheel rl" aria-label="Rear left tire unavailable">NO DATA</div><div class="wheel rr" aria-label="Rear right tire unavailable">NO DATA</div>
+    <div id="drive-modes" aria-label="Transfer case position unavailable"><span>2HI</span><span>4HI</span><span>N</span><span>4LO</span><small>NO DATA</small></div>
+    <div id="drive-art" aria-hidden="true"></div>
+    <div class="offroad alt"><span id="alt-label">Elevation</span><b id="alt-value">—</b></div>
+    <div class="offroad lat"><span>Latitude</span><b id="lat-value">—</b></div>
+    <div class="offroad course"><span>GPS Course</span><b id="course-value">—</b></div>
+    <div class="offroad lon"><span>Longitude</span><b id="lon-value">—</b></div>
+  </div>
+</section>
+<section id="accessories" hidden><div class="row"><h1>Accessories</h1><button class="action off" data-alloff disabled>All off</button></div><div id="accessory-switches" class="switches"></div><div class="panel"><h2>Relay board</h2><p id="acc-status"></p><p class="status">ON and OFF show the state reported by the ESP32. The board has no lamp feedback.</p><div id="pin-list"></div></div></section>
+<section id="trail" hidden><h1>Trail Map on the Pi</h1><div class="panel"><p>The touchscreen follows the location shared by this iPad while Jeep Command is open.</p><p id="gps-info"></p><div id="gps-list"></div><button class="action" id="waypoint">Log this position on iPad</button></div></section>
+<section id="cameras" hidden><h1>Cameras</h1><div class="panel"><p id="cam-status">Choose an iPad camera.</p><select id="cam-list" aria-label="Camera"><option value="">Default camera</option></select><div class="actions"><button class="action" id="cam-start">Open camera</button><button class="action" id="cam-stop" disabled>Stop camera</button></div><video id="preview" muted autoplay playsinline hidden></video></div></section>
+<section id="diagnostics" hidden><h1>Diagnostics</h1><div class="panel"><h2>USB OBD-II</h2><p id="obd-info">Waiting for adapter</p><div id="obd-list"></div></div><div class="panel"><h2>Pi hardware</h2><div id="diag-list"></div></div></section>
+<section id="logs" hidden><div class="row"><h1>Trip / Logs</h1><div class="actions"><button class="action" id="exportlogs">Export CSV</button><button class="action" id="clearlogs">Clear</button></div></div><div id="log-list" class="panel"></div></section>
+<section id="aircraft" hidden><h1>Aircraft · NESDR</h1><div class="actions"><button class="action" id="air-start" disabled>Start receiver</button><button class="action" id="air-stop" disabled>Stop receiver</button></div><p id="air-state">Pair with the Pi to view live ADS-B traffic.</p>
+<table id="air-table" hidden><thead><tr><th>Flight / ICAO</th><th>Altitude (ft)</th><th>Speed (kt)</th><th>Position</th></tr></thead><tbody id="air-rows"></tbody></table></section>
+<section id="settings" hidden><h1>Settings</h1><div class="panel"><h2>Pair with your Pi</h2>
+<p>Join the ESP32’s JEEP-COMMAND Wi-Fi on both the iPad and the Pi. Tap Pair iPad on the Pi Trail Map for its address and a code.</p>
+<label class="line">Pi address <input id="pi-url" inputmode="url" placeholder="https://192.168.1.20:8443" autocapitalize="none" spellcheck="false"></label>
+<label class="line">Pairing code <input id="pi-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8 digits"></label>
+<div class="actions"><button class="action" id="pair">Pair iPad</button><button class="action" id="unpair">Disconnect</button></div><p id="link-status" role="status">Waiting for pairing</p><p id="offline-state">Saving dashboard for offline use…</p></div><div class="panel"><h2>Display and sensors</h2><label class="line"><span>Dashboard brightness</span><input id="brightness" type="range" min="35" max="100" value="100"></label><div class="row"><button class="action" id="gps-enable">Enable iPad GPS</button><button class="action" id="tilt-enable">Enable iPad tilt</button><button class="action" id="imu-zero" disabled>Zero pitch and roll</button><button class="action" id="fullscreen">Toggle fullscreen</button></div><p class="status">Mount the iPad facing the cabin, park on level ground, then zero. Keep this dashboard in the foreground to share GPS with the Pi. <span id="sensor-status"></span></p></div>
+<div class="panel"><h2>Light names</h2><div id="names"></div><div><button class="action" id="save-names">Save names</button></div></div>
+<div class="panel"><h2>USB OBD2 and SDR</h2><p>Plug both receivers into the Raspberry Pi. Select the OBD serial port and baud in Settings on the Pi touchscreen.</p></div></section>
+</div></main><div id="shade"></div><div id="toast" role="status" hidden></div>
+<script src="connection.js"></script><script src="sensors.js"></script>
+<script>
+const paths={home:'<path d="m2 11 10-9 10 9M5 9v12h14V9M10 21v-7h4v7"/>',trail:'<path d="m2 20 7-12 3 4 3-8 7 16zM7 12l2 2 2-2m3-4 2 3 2-2"/>',accessories:'<path d="M2 5h20M2 12h20M2 19h20"/><circle cx="7" cy="5" r="2" fill="#101010"/><circle cx="16" cy="12" r="2" fill="#101010"/><circle cx="8" cy="19" r="2" fill="#101010"/>',camera:'<rect x="2" y="6" width="20" height="15" rx="2"/><circle cx="12" cy="13" r="4"/><path d="m7 6 2-3h6l2 3"/>',diagnostics:'<path d="m3 3 5 5-2 3-3-2-1-6zm8 9 9 9 2-2-9-9M16 3a5 5 0 0 0-5 6l-9 10 3 3 10-9a5 5 0 0 0 6-5l-4 2-3-3 2-4z"/>',logs:'<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',settings:'<path d="m10 2 4 0 1 3 3 1 3-1 2 4-2 2v3l2 2-2 4-3-1-3 1-1 2h-4l-1-2-3-1-3 1-2-4 2-2v-3L1 9l2-4 3 1 3-1z"/><circle cx="12" cy="12" r="4"/>',lightbar:'<rect x="2" y="5" width="20" height="8" rx="1"/><path d="M4 9h16M5 16l-1 4m5-4-1 3m4-3v3m3-3 1 3m3-3 1 4"/>',rock:'<rect x="5" y="4" width="14" height="5" rx="1"/><path d="m7 12-4 8m7-8-1 8m5-8 1 8m2-8 4 8"/>',pods:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',amber:'<path d="M5 17V9a7 7 0 0 1 14 0v8M2 17h20v4H2zM12 1v-1M3 6 1 4m20 2 2-2M1 12h2m18 0h2"/>',ditch:'<path d="m3 5 12 2 6 7-2 5-10-3-6-6zM12 17l-2 4m1-7 4-3"/>',flag:'<path d="M4 22V3m0 1c6-5 9 6 17 0v10c-8 6-11-6-17 0"/>',interior:'<path d="m2 12 4-8h12l4 8zM6 16l-2 5m5-5-1 5m4-5v5m3-5 1 5m2-5 2 5"/>',compressor:'<path d="M3 19c-4-4 5-8 7-4s5-2 3-4-6-6-2-8 6 2 4 4M17 3c4-4 8 4 2 7s4 7 3 10-5 4-8 1M6 6c-3 0-5 3-2 5"/>',winch:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 5v14m12-14v14m-9-12v10m3-10v10m3-10v10M1 2v20M23 2v20"/>',aux:'<circle cx="12" cy="12" r="10"/><path d="M12 6v12M6 12h12"/>',camp:'<path d="m1 21 11-19 11 19zM12 9l-6 12m6-12 6 12"/>',rear:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 7h10M7 11h10M7 15h10M4 21l-2 2m18-2 2 2"/>',power:'<path d="M12 1v11M6 4a10 10 0 1 0 12 0"/>',battery:'<rect x="2" y="6" width="19" height="13" rx="1"/><path d="M21 10h2v5h-2M8 9l-2 4h4l-2 4m8-6v4m-2-2h4"/>',engine:'<path d="M3 8h3l2-3h9l2 3h3v11h-4l-3-3H8l-2 3H3zM10 2h6M13 2v3M0 10v6"/>',coolant:'<path d="M10 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0zM13 8v8m-11 4c2-3 4 3 6 0m10 0c2-3 4 3 6 0"/>',fuel:'<path d="M3 21V3h11v18M1 21h15M5 5h7v7H5zM14 10h3l2 3v5a2 2 0 0 0 4 0V7l-4-4"/>',pin:'<path d="M12 22S4 13 4 8a8 8 0 1 1 16 0c0 5-8 14-8 14z"/><circle cx="12" cy="8" r="3"/>',globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6h16M4 18h16"/>',wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-10 4a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r="1"/>',bluetooth:'<path d="M8 5l9 14-5 4V1l5 4L8 19"/>',jeepSide:'<path d="M2 15h2l2-6h9l5 5h2v5h-2M7 19h10M5 15h2m11 0h3M7 9v5h11M12 9v5M2 15v4h2"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/>',jeepFront:'<path d="M3 9l3-5h12l3 5v10h-3M6 19H3M8 19h8M6 4v5h12V4M9 12v4m3-4v4m3-4v4"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M3 19h4v3H3zm14 0h4v3h-4z"/>'};
+paths.aircraft='<path d="M12 2l2 7 8 6v2l-9-3v5l3 2v1l-4-1-4 1v-1l3-2v-5l-9 3v-2l8-6z"/>';
+const icon=n=>'<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">'+paths[n]+'</svg></span>';
+
+const $ = id => document.getElementById(id);
+
+const defaults = ['Light Bar', 'Rock Lights', 'Front Pods', 'Rear Pods'];
+const pages = [
+  ['home','Home','home'], ['trail','Trail Map','trail'], ['accessories','Accessories','accessories'],
+  ['cameras','Cameras','camera'], ['diagnostics','Diagnostics','diagnostics'],
+  ['logs','Trip / Logs','logs'], ['settings','Settings','settings'], ['aircraft','Aircraft','aircraft']
+];
+let labels = defaults.slice();
+try {
+  const saved = JSON.parse(localStorage.getItem('jeep-live-names') || 'null');
+  const older = JSON.parse(localStorage.getItem('jeep-red-labels') || 'null');
+  const chosen = saved || older || [];
+  if (Array.isArray(chosen)) labels = defaults.map((v,i) => typeof chosen[i] === 'string' && chosen[i].trim() ? chosen[i].trim().slice(0,22) : v);
+} catch {}
+let camera, cameraRequest = 0, activePage = 'home', logs = [], busy = false, toastTimer;
+let relay = {ready:false,states:null,pins:[],revision:-1,status:'Connecting to ESP32…'};
+let latestGPS = {};
+const unavailable = 'No data';
+function toast(message) {
+  $('toast').textContent = message; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 3600);
+}
+function log(message) {
+  logs.unshift({time:new Date().toLocaleTimeString(),message});
+  logs = logs.slice(0,300); displayLog();
+}
+function displayLog() {
+  const list = $('log-list'); list.replaceChildren();
+  if (!logs.length) {list.textContent='No events this session.'; return;}
+  for (const entry of logs) {
+    const item = document.createElement('div'), time = document.createElement('time');
+    item.className='log-entry'; time.textContent=entry.time; item.append(time,entry.message); list.append(item);
+  }
+}
+function go(page) {
+  if (activePage === 'cameras' && page !== 'cameras') stopCamera();
+  activePage=page;
+  document.body.classList.toggle('reference-home',page==='home');
+  for(const [id] of pages) {
+    $(id).hidden = id !== page;
+    $('nav-'+id).setAttribute('aria-current', id === page ? 'page' : 'false');
+  }
+  $('content').scrollTop=0;
+  if(page==='trail') window.TrailMap?.show();else window.TrailMap?.hide();
+  if(page==='aircraft')refreshAircraft();
+
+  if(page==='cameras') listCameras();
+}
+for(const [id,title,symbol] of pages) {
+  const b=document.createElement('button'); b.className='navbtn'; b.id='nav-'+id;
+  b.innerHTML=icon(symbol); b.append(title); b.onclick=()=>go(id); $('nav').append(b);
+  if(id==='aircraft') {
+    const shortcut=$('air-shortcut');shortcut.innerHTML=icon(symbol);shortcut.append(title);shortcut.onclick=()=>go(id);continue;
+  }
+  const touch=document.createElement('button');
+  touch.setAttribute('aria-label',title);touch.title=title;
+  touch.innerHTML=icon(symbol);
+  const caption=document.createElement('span');caption.className='nav-title';
+  caption.textContent=title;touch.append(caption);
+  if(id==='home')touch.setAttribute('aria-current','page');
+  touch.onclick=()=>go(id);$('face-nav').append(touch);
+}
+async function request(path, payload) {return JeepLink.call(path.replace('/api/',''),payload||{});}
+function fields(container, pairs) {
+  const nodes=pairs.map(([key,val])=>{
+    const div=document.createElement('div'), label=document.createElement('span'), value=document.createElement('b');
+    div.className='line'; label.textContent=key;value.textContent=val;div.append(label,value);return div;
+  });
+  $(container).replaceChildren(...nodes);
+}
+const num=(v,dec=0,unit='')=>Number.isFinite(v)? v.toFixed(dec)+unit : '—';
+function renderRelays() {
+  for(const b of document.querySelectorAll('.channel')) {
+    const i=Number(b.dataset.channel)-1;
+    b.querySelector('.name').textContent=labels[i];
+    b.classList.toggle('renamed',labels[i]!==defaults[i]);
+    b.title=labels[i]+' · '+(relay.ready?'IN'+(i+1):relay.status);
+    const wired=relay.supported?.[i]!==false;
+    const known=wired && relay.ready && typeof relay.states?.[i]==='boolean';
+    b.setAttribute('aria-label',labels[i]+', channel '+(i+1));
+    if(known) b.setAttribute('aria-pressed',String(relay.states[i]));
+    else b.removeAttribute('aria-pressed');
+    b.querySelector('.state').textContent=!wired&&relay.ready?'Unassigned':known?(relay.states[i]?'ON':'OFF'):'—';
+    b.disabled=!known || busy || !JeepLink.paired;
+  }
+  for(const b of document.querySelectorAll('[data-alloff]')) b.disabled=!relay.ready || !JeepLink.paired;
+  $('home-hw').textContent=!JeepLink.paired?'PAIR PI':relay.ready?'ESP32 LINKED':'ESP32 —';
+  $('home-hw').title=relay.status;
+  $('acc-status').textContent=relay.status;
+  fields('pin-list',defaults.map((name,i)=>[name,relay.ready?(relay.supported?.[i]===false?'Unassigned in ESP32 firmware':'ESP32 channel '+(i+1)):'Waiting for ESP32']));
+}
+function applyRelays(value) {
+  if(value.revision < relay.revision) return;
+  relay=value;renderRelays();
+}
+function lostRelays(message) {
+  relay={...relay,ready:false,states:null,status:message};renderRelays();
+}
+async function switchLight(index) {
+  if(busy || !relay.ready || !JeepLink.paired)return;
+  const on=!relay.states[index], revision=relay.revision;
+  busy=true;renderRelays();
+  try {
+    const result=await request('/api/relay',{channel:index+1,on,revision});
+    applyRelays(result); if(!result.ready)throw Error(result.status);
+    log(labels[index]+' · ESP32 '+(on?'on':'off'));
+  } catch(error) {lostRelays('Checking ESP32 state…');toast(error.message);}
+  finally {busy=false;renderRelays();poll();}
+}
+async function allOff() {
+  try {
+    const result=await request('/api/all-off');applyRelays(result);
+    if(!result.ready)throw Error(result.status);
+    log('ESP32 outputs off');
+  } catch(error) {lostRelays('Could not confirm all off');toast(error.message);}
+  finally {poll();}
+}
+for(const id of ['home-switches','accessory-switches']) {
+  for(let i=0;i<4;i++) {
+    const b=document.createElement('button');b.className='channel';b.dataset.channel=i+1;
+    b.innerHTML='<span class="name"></span><span class="idx">IN'+(i+1)+'</span><span class="state">—</span>';
+    b.disabled=true;b.onclick=()=>switchLight(i);$(id).append(b);
+  }
+}
+for(const name of ['Amber','Ditch','Whip','Interior','Compressor','Winch','Aux 1','Aux 2','Aux 3','Camp','Rear Work']) {
+  const b=document.createElement('button');b.className='unassigned';b.disabled=true;
+  b.title=name+' · no relay assigned';b.setAttribute('aria-label',b.title);$('home-switches').append(b);
+}
+const homeOff=document.createElement('button');homeOff.setAttribute('data-alloff','');homeOff.disabled=true;
+homeOff.innerHTML='<span>All Off</span>';homeOff.title='All Off';homeOff.setAttribute('aria-label','All Off');$('home-switches').append(homeOff);
+for(const b of document.querySelectorAll('[data-alloff]'))b.onclick=allOff;
+for(let i=0;i<labels.length;i++){
+  const label=document.createElement('label'), input=document.createElement('input');
+  label.className='line';label.append('Channel '+(i+1));input.maxLength=22;input.value=labels[i];
+  label.append(input);$('names').append(label);
+}
+$('save-names').onclick=()=>{
+  labels=Array.from($('names').querySelectorAll('input'),(input,i)=>input.value.trim()||defaults[i]);
+  try{localStorage.setItem('jeep-live-names',JSON.stringify(labels));}catch{}
+  renderRelays();toast('Light names saved');
+};
+function showTelemetry(g={},imu={},obd={}) {
+  latestGPS=g;
+  window.TrailMap?.update(g);
+  const v=obd.data||{};
+  $('pitch').textContent=num(imu.pitch_deg,0,'°');$('roll').textContent=num(imu.roll_deg,0,'°');
+  $('fuel').textContent=num(v.fuel_pct,0,'%');
+  const tilt = value => Number.isFinite(value) ? Math.max(-55, Math.min(55,value)) : 0;
+  $('pitch-car').style.transform='rotate('+(12-tilt(imu.pitch_deg))+'deg)';
+  $('roll-car').style.transform='rotate('+tilt(imu.roll_deg)+'deg)';
+  $('alt-label').textContent=g.elevation_datum?'Elev. ('+g.elevation_datum+')':'Elevation';
+  $('alt-value').textContent=num(g.elevation_ft,0,' FT');
+  $('lat-value').textContent=num(g.latitude,6,'°');$('lon-value').textContent=num(g.longitude,6,'°');
+  $('course-value').textContent=num(g.course_deg,0,'°');
+  const fix=Number.isFinite(g.latitude)&&Number.isFinite(g.longitude);
+  $('gps-art').classList.toggle('live',fix);
+  $('home-sensors').textContent='GPS '+(fix?'LIVE':'—')+' / IMU '+(Number.isFinite(imu.pitch_deg)&&Number.isFinite(imu.roll_deg)?'LIVE':'—')+' / OBD '+(obd.live?'LIVE':'—');
+  $('rpm').textContent=num(v.rpm);$('coolant').textContent=num(v.coolant_f,0,' °F');$('volts').textContent=num(v.battery_v,1,' V');
+  $('waypoint').disabled=!(Number.isFinite(g.latitude)&&Number.isFinite(g.longitude));
+  $('imu-zero').disabled=!Number.isFinite(imu.pitch_deg);
+  $('gps-info').textContent=g.status||unavailable;$('obd-info').textContent=obd.status||unavailable;
+  fields('gps-list',[['Latitude',num(g.latitude,6,'°')],['Longitude',num(g.longitude,6,'°')],
+    ['Elevation'+(g.elevation_datum?' ('+g.elevation_datum+')':''),num(g.elevation_ft,0,' ft')],
+    ['Course',num(g.course_deg,0,'°')],['GPS speed',num(g.speed_mph,1,' mph')]]);
+  fields('obd-list',[['Engine speed',num(v.rpm,0,' rpm')],['Vehicle speed',num(v.speed_mph,0,' mph')],
+    ['Coolant',num(v.coolant_f,0,' °F')],['Fuel level',num(v.fuel_pct,0,'%')],['Engine load',num(v.load_pct,0,'%')],
+    ['Throttle',num(v.throttle_pct,0,'%')],['Intake air',num(v.intake_f,0,' °F')],['Adapter voltage',num(v.battery_v,1,' V')]]);
+  fields('diag-list',[['Relay outputs',relay.status],['iPad GPS',g.status||unavailable],['Motion sensor',imu.status||unavailable]]);
+}
+let polling=false, currentObd={}, bridgeStatus='';
+function refreshSensors(){
+  const {gps,tilt}=TabletSensors.sample();
+  showTelemetry({...gps,status:TabletSensors.gpsStatus},{...tilt,status:TabletSensors.tiltStatus},currentObd);
+  $('sensor-status').textContent=TabletSensors.gpsStatus+' · '+TabletSensors.tiltStatus;
+}
+async function poll(){
+  if(polling||document.hidden)return;
+  polling=true;
+  try{
+    if(JeepLink.paired){
+      const s=await JeepLink.call('live',TabletSensors.sample());
+      applyRelays(s.relays);currentObd=s.obd;bridgeStatus='Paired · Pi connected';
+    }else{lostRelays('Pair iPad in Settings');currentObd={};}
+  }catch(e){lostRelays(e.message);currentObd={};bridgeStatus=e.message;}
+  finally{polling=false;refreshSensors();$('link-status').textContent=bridgeStatus||'Tap Pair iPad on the Pi to begin.';
+    $('unpair').disabled=!JeepLink.paired;}
+}
+$('waypoint').onclick=()=>{if(Number.isFinite(latestGPS.latitude)&&Number.isFinite(latestGPS.longitude)){
+  window.TrailMap?.waypoint(latestGPS);
+  log('Waypoint '+num(latestGPS.latitude,6)+', '+num(latestGPS.longitude,6));toast('Waypoint saved');
+}};
+$('clearlogs').onclick=()=>{logs=[];displayLog();};
+$('exportlogs').onclick=()=>{
+  const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+  const text=['Time,Event',...logs.map(e=>quote(e.time)+','+quote(e.message))].join('\r\n');
+  const url=URL.createObjectURL(new Blob([text],{type:'text/csv'})),a=document.createElement('a');
+  a.download='jeep-command-trip.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('imu-zero').onclick=()=>{try{TabletSensors.zero();refreshSensors();toast('Pitch and roll zeroed');}catch(e){toast(e.message);}};
+$('gps-enable').onclick=()=>{TabletSensors.enableGps();refreshSensors();};
+$('tilt-enable').onclick=async()=>{await TabletSensors.enableTilt();refreshSensors();};
+$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('Fullscreen unavailable');}};
+const dim=$('brightness');
+try{dim.value=localStorage.getItem('jeep-red-brightness')||100;}catch{}
+function shade(){$('shade').style.opacity=(100-dim.value)/100*.8;}
+shade();dim.oninput=()=>{shade();try{localStorage.setItem('jeep-red-brightness',dim.value);}catch{}};
+const option=(label,value)=>new Option(label,value);
+async function listCameras(){
+  try{
+    const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput' && d.deviceId);
+    const previous=$('cam-list').value;
+    $('cam-list').replaceChildren(option('Default camera',''),...devices.map((d,i)=>option(d.label||'Camera '+(i+1),d.deviceId)));
+    if(devices.some(d=>d.deviceId===previous))$('cam-list').value=previous;
+  }catch{$('cam-status').textContent='Camera access unavailable';}
+}
+function stopCamera(){
+  cameraRequest++;if(camera)camera.getTracks().forEach(t=>t.stop());camera=null;
+  $('preview').srcObject=null;$('preview').hidden=true;$('cam-stop').disabled=true;$('cam-start').disabled=false;
+  $('cam-status').textContent='Camera closed.';
+}
+$('cam-stop').onclick=stopCamera;
+$('cam-start').onclick=async()=>{
+  stopCamera();const id=cameraRequest;const selected=$('cam-list').value;$('cam-status').textContent='Opening camera…';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:selected?{deviceId:{exact:selected}}:true,audio:false});
+    if(id!==cameraRequest){stream.getTracks().forEach(t=>t.stop());return;}
+    camera=stream;$('preview').srcObject=stream;$('preview').hidden=false;$('cam-stop').disabled=false;
+    $('cam-status').textContent=stream.getVideoTracks()[0].label||'Live camera';
+    stream.getVideoTracks()[0].onended=()=>{if(camera===stream){stopCamera();$('cam-status').textContent='Camera disconnected';}};
+    listCameras();
+  }catch(e){if(id===cameraRequest)$('cam-status').textContent='Camera unavailable · '+e.message;}
+};
+function fitFace(){
+  const scale=Math.min(window.innerWidth/1536, window.innerHeight/961);
+  $('face').style.setProperty('--face-scale',String(scale));
+}
+fitFace();window.addEventListener('resize',fitFace);
+function clock(){$('face-clock').textContent=$('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+clock();setInterval(clock,1000);go('home');displayLog();renderRelays();showTelemetry();poll();setInterval(poll,800);
+
+</script><script src="dashboard.js"></script></body></html>

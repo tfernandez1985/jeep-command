@@ -1,2 +1,22 @@
-# jeep-command
-jeep command center
+# Jeep Command
+
+[Open the iPad dashboard](https://tfernandez1985.github.io/jeep-command/controller/). The iPad supplies GPS and pitch/roll. The Raspberry Pi 4B forwards light commands to the already-wired ESP32, reads USB OBD2 and receives aircraft on 1090 MHz with the NESDR. Its touchscreen opens to the offline TerraTrace Trail Map.
+
+## Set up an existing Jeep Command Pi
+
+1. While the iPad has internet, open the linked dashboard in Safari. In Settings wait for “Dashboard saved for offline use.” You can add it to the Home Screen. Connect the Pi and iPad to the existing ESP32 network **JEEP-COMMAND**. Choose to stay connected if prompted about no internet. The dashboard can run from its saved copy on this Wi-Fi. Leave the relay wiring on the ESP32. Plug the USB OBD2 adapter and NESDR into the Pi. If you use another shared network, the Pi must also have a route to the ESP32.
+2. Close Jeep Command on the Pi. Download this repository using **Code → Download ZIP**, extract it and open Terminal in the extracted **jeep-command-main** folder. Run:
+   ```sh
+   python3 pi/touchscreen/install.py
+   ```
+   The installer updates the existing seven-inch/aircraft/Texas-layers desktop edition and preserves maps and hardware choices. If your Pi has an older edition, install the full updated Pi desktop package with `bash install.sh`, then run `bash setup-ipad.sh` in the same extracted folder. On a Pi with multiple network interfaces, pass the Pi's private Wi-Fi IP as the final argument to either bridge setup command.
+3. During setup enter the existing ESP32 address (normally 192.168.4.1) and its controller token. The token is stored privately on the Pi. The Pi creates **JeepCommand-CA.cer** in your home folder. Transfer only this public certificate to the iPad using a trusted transfer, open it, and install the downloaded profile in Settings. Go to **Settings → General → About → Certificate Trust Settings** and enable full trust for **Jeep Command Private CA**. The signing key stays on the Pi. [Apple certificate instructions](https://support.apple.com/en-us/102390).
+4. Open **Jeep Command** from the Pi desktop. Tap **Pair iPad** on the Trail Map. Open the iPad dashboard in Safari, go to **Settings**, enter the Pi HTTPS address and eight-digit code, and tap **Pair iPad**. Allow local network access if prompted. Each code lasts two minutes. Pair again if the Pi app restarts or you open a new iPad session. The **Disconnect** button turns the lights off and releases the session.
+5. Tap **Enable iPad GPS** and **Enable iPad tilt**, allow the prompts, mount the iPad facing the cabin, then park level and tap **Zero pitch and roll**. The iPad must remain mounted in the same orientation. Keep Safari or the installed dashboard in the foreground. The Pi map can follow the Jeep and save waypoints using the shared iPad position. A GPS fix up to 30 seconds old is accepted while the link is live. Missing, denied, or expired readings show a dash.
+6. Select the USB OBD adapter and baud under **Settings** on the Pi, then reopen Jeep Command if prompted. Turn the ignition on for ECU values. On the iPad tap **Aircraft → Start receiver** for live ADS-B traffic. The existing Pi receiver setup and hardware wiring are described in the full desktop package.
+
+The first four ESP32 channels map to Light Bar, Rock Lights, Front Pods and Rear Pods. The previously saved three-output sketch maps the first three to ESP32 GPIO 25, 26 and 27. An all-off handshake checks channel four using an OFF command. Firmware accepting channel four enables Rear Pods. Firmware rejecting it leaves the switch marked **Unassigned**. No firmware or Jeep wiring changes are needed for the existing outputs. Button states reflect confirmed ESP32 output commands. The ESP32’s All Off command affects all its outputs. The Pi stops forwarding heartbeats if the dashboard is suspended or disconnected. The ESP32 sketch turns its lights off after ten seconds without an authorized heartbeat, even if the Pi loses power. A reconnection never restores old ON commands. The local Pi screen can still issue All Off.
+
+If the bridge is unreachable, open its exact HTTPS address in Safari first. It should display a Jeep Command service message without a certificate warning. Verify the Wi-Fi network, Pi address and certificate trust, then return to the GitHub dashboard. If the Pi changes Wi-Fi addresses or the 180-day server certificate expires, close Jeep Command and run `bash ~/.local/share/jeep-command/setup-ipad.sh` again. This retains the Pi's CA. Add the GitHub dashboard to the iPad Home Screen for full-screen use.
+
+The existing [Android USB dashboard](https://tfernandez1985.github.io/jeep-command/?legacy=1) is also available. Its separate legacy setup is in README.txt. Use the touchscreen desktop app for the paired iPad workflow.
